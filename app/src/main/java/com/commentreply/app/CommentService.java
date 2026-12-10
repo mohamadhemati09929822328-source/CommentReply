@@ -20,7 +20,13 @@ public class CommentService extends AccessibilityService {
     final Handler handler=new Handler(Looper.getMainLooper());
     Store store; WindowManager wm; LinearLayout overlay,actions,recovery; TextView status,counter; Button start,pause,cancel,yes,no;
     boolean running=false, connected=false, minimized=false; String state="idle", targetKey="", scrollSignature=""; String messageId="", draft="", account="", targetUser=""; int wait=0, baselineProof=0, parentIndent=-1; boolean imeDismissed=false, expanded=false; WindowManager.LayoutParams params;
-    final Runnable tick=new Runnable(){public void run(){if(!connected)return;try{step();}catch(RuntimeException e){stop("خطای داخلی؛ عملیات متوقف شد.");if(store!=null)store.log("خطا: "+e.getClass().getSimpleName());}finally{if(connected)handler.postDelayed(this,running?Math.max(500,Math.round(store.p.getInt("step_ms",850)*0.8f)):1100);}}};
+    final Runnable tick=new Runnable(){public void run(){if(!connected)return;try{step();}catch(RuntimeException e){stop("خطای داخلی؛ عملیات متوقف شد.");if(store!=null)store.log("خطا: "+e.getClass().getSimpleName());}finally{if(connected)handler.postDelayed(this,running?stepDelay():1100);}}};
+    // Increase check frequency by 20%, preserving the former time budgets.
+    static int oldDelay(int setting){return Math.max(500,Math.round(setting*0.8f));}
+    static int fasterDelay(int setting){return Math.max(1,Math.round(oldDelay(setting)/1.2f));}
+    int stepDelay(){return fasterDelay(store.p.getInt("step_ms",850));}
+    static int scaledWait(int oldTicks,int setting){return (int)Math.ceil(oldTicks*(double)oldDelay(setting)/fasterDelay(setting));}
+    int waitLimit(int oldTicks){return scaledWait(oldTicks,store.p.getInt("step_ms",850));}
     @Override protected void onServiceConnected(){super.onServiceConnected();store=new Store(this);wm=(WindowManager)getSystemService(WINDOW_SERVICE);connected=true;makeOverlay();handler.removeCallbacks(tick);handler.post(tick);}
     @Override public void onAccessibilityEvent(AccessibilityEvent event){}
     @Override public void onInterrupt(){stop("دسترسی قطع شد.");}
@@ -29,14 +35,14 @@ public class CommentService extends AccessibilityService {
     TextView label(String t,int size){TextView v=new TextView(this);v.setText(t);v.setTextColor(MainActivity.FG);v.setTextSize(size);v.setGravity(Gravity.RIGHT);return v;}
     Button button(String text,int color,Runnable r){Button b=new Button(this);b.setText(text);b.setTextSize(13);b.setAllCaps(false);b.setTextColor(MainActivity.FG);b.setBackground(MainActivity.bg(color,dp(9)));b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(6),0,dp(6),0);b.setOnClickListener(v->{try{r.run();}catch(RuntimeException e){stop("خطای داخلی؛ عملیات متوقف شد.");}});return b;}
     void add(LinearLayout l,Button b){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(39),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));l.addView(b,lp);}
-    void makeOverlay(){overlay=new LinearLayout(this);overlay.setOrientation(1);overlay.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);overlay.setBackground(MainActivity.bg(0xf020253a,dp(15)));overlay.setPadding(dp(9),dp(5),dp(9),dp(5));TextView head=label("Comment Reply  ◈  ۱.۰.۸",15);overlay.addView(head);counter=label("",12);overlay.addView(counter);status=label("صفحه کامنت را باز کنید.",12);status.setMaxLines(5);overlay.addView(status);actions=new LinearLayout(this);overlay.addView(actions);start=button("شروع",MainActivity.ACCENT,this::begin);pause=button("توقف",0xff535d75,()->stop("توقف دستی؛ برای ادامه صفحه را بررسی کنید."));cancel=button("لغو",0xff8e354a,()->{stop("عملیات لغو شد؛ اطلاعات محفوظ است.");state="idle";});add(actions,start);add(actions,pause);add(actions,cancel);recovery=new LinearLayout(this);overlay.addView(recovery);yes=button("ثبت شده",0xff197958,()->resolve(true));no=button("ثبت نشده",0xff8e354a,()->resolve(false));add(recovery,yes);add(recovery,no);recovery.setVisibility(View.GONE);Button diag=button("عیب‌یابی صفحه",0xff353d58,this::diagnose);overlay.addView(diag,new LinearLayout.LayoutParams(-1,dp(34)));params=new WindowManager.LayoutParams(dp(276),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);params.gravity=Gravity.TOP|Gravity.START;params.x=dp(12);params.y=dp(64);overlay.setVisibility(View.GONE);wm.addView(overlay,params);head.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,android.view.MotionEvent e){switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();ox=params.x;oy=params.y;moved=false;return true;case MotionEvent.ACTION_MOVE:float dx=e.getRawX()-x,dy=e.getRawY()-y;if(Math.abs(dx)+Math.abs(dy)>dp(8))moved=true;if(moved){params.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-dp(276),ox+(int)dx));params.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-dp(180),oy+(int)dy));wm.updateViewLayout(overlay,params);}return true;case MotionEvent.ACTION_UP:if(!moved){minimized=!minimized;counter.setVisibility(minimized?View.GONE:View.VISIBLE);status.setVisibility(minimized?View.GONE:View.VISIBLE);actions.setVisibility(minimized?View.GONE:View.VISIBLE);diag.setVisibility(minimized?View.GONE:View.VISIBLE);refresh();}return true;}return false;}});}
+    void makeOverlay(){overlay=new LinearLayout(this);overlay.setOrientation(1);overlay.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);overlay.setBackground(MainActivity.bg(0xf020253a,dp(15)));overlay.setPadding(dp(9),dp(5),dp(9),dp(5));TextView head=label("Comment Reply  ◈  ۱.۰.۹",15);overlay.addView(head);counter=label("",12);overlay.addView(counter);status=label("صفحه کامنت را باز کنید.",12);status.setMaxLines(5);overlay.addView(status);actions=new LinearLayout(this);overlay.addView(actions);start=button("شروع",MainActivity.ACCENT,this::begin);pause=button("توقف",0xff535d75,()->stop("توقف دستی؛ برای ادامه صفحه را بررسی کنید."));cancel=button("لغو",0xff8e354a,()->{stop("عملیات لغو شد؛ اطلاعات محفوظ است.");state="idle";});add(actions,start);add(actions,pause);add(actions,cancel);recovery=new LinearLayout(this);overlay.addView(recovery);yes=button("ثبت شده",0xff197958,()->resolve(true));no=button("ثبت نشده",0xff8e354a,()->resolve(false));add(recovery,yes);add(recovery,no);recovery.setVisibility(View.GONE);Button diag=button("عیب‌یابی صفحه",0xff353d58,this::diagnose);overlay.addView(diag,new LinearLayout.LayoutParams(-1,dp(34)));params=new WindowManager.LayoutParams(dp(276),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);params.gravity=Gravity.TOP|Gravity.START;params.x=dp(12);params.y=dp(64);overlay.setVisibility(View.GONE);wm.addView(overlay,params);head.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,android.view.MotionEvent e){switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();ox=params.x;oy=params.y;moved=false;return true;case MotionEvent.ACTION_MOVE:float dx=e.getRawX()-x,dy=e.getRawY()-y;if(Math.abs(dx)+Math.abs(dy)>dp(8))moved=true;if(moved){params.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-dp(276),ox+(int)dx));params.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-dp(180),oy+(int)dy));wm.updateViewLayout(overlay,params);}return true;case MotionEvent.ACTION_UP:if(!moved){minimized=!minimized;counter.setVisibility(minimized?View.GONE:View.VISIBLE);status.setVisibility(minimized?View.GONE:View.VISIBLE);actions.setVisibility(minimized?View.GONE:View.VISIBLE);diag.setVisibility(minimized?View.GONE:View.VISIBLE);refresh();}return true;}return false;}});}
     // Diagnostic build: logs structural information only; never logs comments or usernames.
     void diagnose(){
         if(running)stop("برای عیب‌یابی متوقف شد.");
         AccessibilityNodeInfo root=getRootInActiveWindow();
         if(!instagram(root)){stop("فقط در صفحه اینستاگرام عیب‌یابی کنید.");return;}
-        StringBuilder b=new StringBuilder("عیب‌یابی نسخه ۱.۰.۸ (بدون متن شخصی):\n");
-        b.append("pending=").append(store.pending().optString("state","none")).append(" ime=").append(imeVisible()).append(" step_ms=").append(Math.max(500,Math.round(store.p.getInt("step_ms",850)*0.8f))).append("\n");
+        StringBuilder b=new StringBuilder("عیب‌یابی نسخه ۱.۰.۹ (بدون متن شخصی):\n");
+        b.append("pending=").append(store.pending().optString("state","none")).append(" ime=").append(imeVisible()).append(" step_ms=").append(stepDelay()).append("\n");
         b.append("sheet=").append(sheetScreen(root)).append(" screen=").append(commentScreen(root)).append("\n");
         b.append(rowReport(root));
         JSONObject pending=store.pending();
@@ -97,7 +103,7 @@ public class CommentService extends AccessibilityService {
         }
         AccessibilityNodeInfo e=editNode(root);
         if(e==null||!editText(e).isEmpty()||!e.isShowingHintText()){stop("پیش از شروع پاسخ قبلی را ببندید و کادر را خالی کنید.");return;}
-        account=accountFromHint(txt(e));parentIndent=-1;running=true;busy=true;state="scan";wait=0;scrollSignature="";
+        account=accountFromHint(txt(e));parentIndent=-1;skipLogKeys.clear();running=true;busy=true;state="scan";wait=0;scrollSignature="";
         status.setText("در حال بررسی از پایین به بالا…");refresh();
     }
     void scan(AccessibilityNodeInfo root,ArrayList<Row> a){
@@ -109,23 +115,42 @@ public class CommentService extends AccessibilityService {
         if(parentIndent<0){for(Row r:a)if(!r.partial&&r.nameX>=0)parentIndent=parentIndent<0?r.nameX:Math.min(parentIndent,r.nameX);}
         for(int i=0;i<a.size();i++){
             Row r=a.get(i);
+            // Skip evidence is evaluated before text or identity validation.
             if(r.liked==2||r.redEvidence||r.ownEdit||r.deleted||(!account.isEmpty()&&account.equalsIgnoreCase(r.user)))continue;
-            // Expanded nested replies are not independent top-level comments.
             if(parentIndent>=0&&r.nameX>parentIndent+dp(8))continue;
-            // Clipped rows are not safe reply targets. Continue with complete rows.
-            // Top-edge rows are revisited when the list scrolls toward older visible content.
-            if(r.partial){continue;}
-            if(r.liked!=1||r.reply==null||r.user.isEmpty()||!r.valid||!Core.matches(r.comment,store.keywords())){stop("کامنت ناشناخته یا نامطمئن؛ دستی بررسی کنید.");return;}
-            if(find(a,r.key)==null||!uniqueUser(a,r.user)){stop("هویت کامنت یکتا نیست؛ دستی بررسی کنید.");return;}
+            if(r.partial)continue;
+            // No pending transaction exists at scan time. Unidentifiable rows may be skipped,
+            // but a positively identified white-heart comment with unknown text needs review.
+            boolean known=Core.matches(r.comment,store.keywords());
+            boolean unique=known&&r.valid&&find(a,r.key)!=null&&uniqueUser(a,r.user);
+            int decision=scanDecision(r.liked,r.reply!=null,!r.user.isEmpty(),known,r.valid,unique);
+            if(decision==1){logSkip(a,r,"ردیف یا هویت قابل تشخیص نیست");continue;}
+            if(decision==2){logSkip(a,r,"هویت کامنت یکتا نیست؛ بدون ارسال رد شد");continue;}
+            if(decision==3){stop("کامنت ناشناخته؛ دستی بررسی کنید.");return;}
             Store.Msg m=nextRoundMessage();if(m==null){stop("سهمیه تمام شد.");return;}
             targetKey=r.key;targetUser=r.user;messageId=m.id;draft=m.text;wait=0;imeDismissed=false;expanded=false;
             baselineProof=replyProof(a,r);
-            if(baselineProof!=0){stop("متن مشابه از قبل در پاسخ‌های همین کامنت دیده شد؛ دستی بررسی کنید.");return;}
+            if(baselineProof!=0){logSkip(a,r,"پاسخ مشابه از قبل دیده شد");continue;}
             state="compose";
             if(!tap(r.reply)){stop("باز کردن پاسخ ممکن نیست؛ دستی بررسی کنید.");return;}
             status.setText("در حال باز کردن پاسخ…");return;
         }
         requestScroll(root,a);
+    }
+    // Return 0=eligible, 1=unreadable, 2=ambiguous identity, 3=unknown keyword.
+    static int scanDecision(int liked,boolean reply,boolean user,boolean known,boolean valid,boolean unique){
+        if(liked!=1||!reply||!user)return 1;
+        if(!known)return 3;
+        if(!valid||!unique)return 2;
+        return 0;
+    }
+    final LinkedHashSet<String> skipLogKeys=new LinkedHashSet<>();
+    void logSkip(ArrayList<Row> a,Row r,String reason){
+        String k=reason+"|"+signature(a)+"|"+r.y;
+        if(skipLogKeys.add(k)){
+            if(skipLogKeys.size()>256)skipLogKeys.remove(skipLogKeys.iterator().next());
+            store.log(reason+"؛ بدون لایک یا پاسخ.");
+        }
     }
     void requestScroll(AccessibilityNodeInfo root,ArrayList<Row> a){
         AccessibilityNodeInfo list=null;for(AccessibilityNodeInfo n:nodes(root))if(id(n,"sticky_header_list")){if(list!=null){stop("لیست کامنت یکتا نیست.");return;}list=n;}
@@ -224,7 +249,7 @@ public class CommentService extends AccessibilityService {
     static boolean deletedHeader(String label){
         String v=lower(proofText(label));
         return v.equals("instagram user")||v.equals("deleted account")||v.equals("deleted user")
-            ||v.equals("user not found")||v.equals("account deleted")||v.equals("کاربر اینستاگرام")
+            ||v.equals("user not found")||v.equals("account deleted")||v.equals("account unavailable")||v.equals("user unavailable")||v.equals("this account is unavailable")||v.equals("کاربر اینستاگرام")
             ||v.equals("حساب حذف شده")||v.equals("حساب حذف‌شده")||v.equals("کاربر حذف شده")
             ||v.equals("کاربر حذف‌شده")||v.equals("کاربر یافت نشد");
     }
@@ -280,7 +305,9 @@ public class CommentService extends AccessibilityService {
             AccessibilityNodeInfo item=list.getChild(i);if(item==null||!item.isVisibleToUser())continue;
             ArrayList<AccessibilityNodeInfo> all=nodes(item),replies=new ArrayList<>(),hearts=new ArrayList<>();
             for(AccessibilityNodeInfo n:all){if(reply(n)&&n.isClickable()&&str(n.getClassName()).endsWith("Button"))replies.add(n);if(like(n)>0)hearts.add(n);}
-            if(replies.isEmpty()&&hearts.isEmpty())continue; // View more replies / separator
+            boolean explicitRed=false;
+            for(AccessibilityNodeInfo n:all)if(str(n.getClassName()).endsWith("Button")&&n.isClickable()&&redLabel(desc(n)))explicitRed=true;
+            if(replies.isEmpty()&&hearts.isEmpty()&&!explicitRed)continue; // View more replies / separator
             Row r=new Row();r.container=item;Rect br=bounds(item);r.y=br.centerY();r.partial=br.top<=viewport.top||br.bottom>=viewport.bottom;
             if(hearts.size()==1){r.heart=hearts.get(0);r.liked=like(r.heart);}
             if(replies.size()==1)r.reply=replies.get(0);
@@ -382,7 +409,7 @@ public class CommentService extends AccessibilityService {
         ArrayList<Row> a=rows(root);AccessibilityNodeInfo e=editNode(root);
         if(state.equals("scrollwait")){
             if(!signature(a).equals(scrollSignature)){state="scan";wait=0;return;}
-            if(++wait>=7)stop("حرکت بیشتر در لیست تأیید نشد.");return;
+            if(++wait>=waitLimit(7))stop("حرکت بیشتر در لیست تأیید نشد.");return;
         }
         if(state.equals("verify")){
             if(!store.pending().optString("state").equals("sending")){stop("وضعیت ارسال نامعتبر است.");return;}
@@ -394,9 +421,9 @@ public class CommentService extends AccessibilityService {
             if(e!=null&&editText(e).isEmpty()&&e.isShowingHintText()&&r!=null){
                 int proof=replyProof(a,r);if(proof==1&&baselineProof==0){store.confirm();store.log("پاسخ تازه زیر کامنت هدف دیده شد؛ آماده لایک.");state="like";wait=0;return;}
                 if(proof>1){stop("بیش از یک پاسخ مشابه دیده شد؛ بررسی دستی لازم است.");return;}
-                if(!expanded&&wait>=2){expanded=true;if(expandReplies(r)){status.setText("در حال بررسی پاسخ‌های همین کامنت…");}}
+                if(!expanded&&wait>=waitLimit(2)){expanded=true;if(expandReplies(r)){status.setText("در حال بررسی پاسخ‌های همین کامنت…");}}
             }
-            if(++wait>=15){store.log("verify timeout: target="+(r!=null)+" composerEmpty="+(e!=null&&editText(e).isEmpty())+" hint="+(e!=null&&e.isShowingHintText())+" expanded="+expanded+" proof="+(r==null?0:replyProof(a,r)));stop("ثبت واقعی پاسخ قابل تأیید نیست؛ پاسخ را بررسی کنید. ارسال دوباره خودکار انجام نمی‌شود.");}return;
+            if(++wait>=waitLimit(15)){store.log("verify timeout: target="+(r!=null)+" composerEmpty="+(e!=null&&editText(e).isEmpty())+" hint="+(e!=null&&e.isShowingHintText())+" expanded="+expanded+" proof="+(r==null?0:replyProof(a,r)));stop("ثبت واقعی پاسخ قابل تأیید نیست؛ پاسخ را بررسی کنید. ارسال دوباره خودکار انجام نمی‌شود.");}return;
         }
         if(state.equals("like")||state.equals("likewait")){
             if(!store.pending().optString("state").equals("sent")){stop("ثبت پاسخ قطعی نیست؛ لایک انجام نشد.");return;}
@@ -405,27 +432,27 @@ public class CommentService extends AccessibilityService {
             if(state.equals("like")&&r!=null&&r.liked==1&&e!=null&&editText(e).isEmpty()&&e.isShowingHintText()){
                 state="likewait";wait=0;boolean clicked=tap(r.heart);store.log("درخواست لایک: action="+clicked);if(!clicked){stop("کلیک لایک قطعی نیست؛ قلب همان کامنت را بررسی کنید.");return;}status.setText("در حال بررسی قرمز شدن قلب…");return;
             }
-            if(++wait>=10){store.log("like timeout: target="+(r!=null)+" heart="+(r==null?0:r.liked));stop("لایک یا محل کامنت قطعی نیست؛ پاسخ دوباره ارسال نمی‌شود.");}return;
+            if(++wait>=waitLimit(10)){store.log("like timeout: target="+(r!=null)+" heart="+(r==null?0:r.liked));stop("لایک یا محل کامنت قطعی نیست؛ پاسخ دوباره ارسال نمی‌شود.");}return;
         }
         if(store.pending().has("state")){stop("وضعیت پاسخ قبلی نیاز به بررسی دارد.");return;}
         if(state.equals("scan")){scan(root,a);return;}
         if(!state.equals("compose")&&!state.equals("draft")){stop("وضعیت غیرمنتظره؛ عملیات متوقف شد.");return;}
         // Keep the keyboard open when the reply destination can be established.
         if(!exactDestination(root,a,e)){
-            if(++wait>=2&&imeVisible()&&!imeDismissed&&e!=null&&!e.isShowingHintText()){
+            if(++wait>=waitLimit(2)&&imeVisible()&&!imeDismissed&&e!=null&&!e.isShowingHintText()){
                 imeDismissed=true;boolean closed=performGlobalAction(GLOBAL_ACTION_BACK);store.log("بستن کیبورد فقط برای رفع ابهام مقصد: action="+closed);return;
             }
-            if(wait>=13)stop("مقصد پاسخ قطعی نیست؛ کادر پاسخ را بررسی کنید.");return;
+            if(wait>=waitLimit(13))stop("مقصد پاسخ قطعی نیست؛ کادر پاسخ را بررسی کنید.");return;
         }
         Store.Msg m=nextRoundMessage();if(m==null||!m.id.equals(messageId)||!m.text.equals(draft)){stop("بانک پیام تغییر کرده است.");return;}
         String mention="@"+targetUser;String current=editText(e);
         if(state.equals("compose")){
-            if(!current.equals(mention)){if(++wait>=7)stop("منشن خودکار همان کاربر قطعی نیست؛ بررسی دستی لازم است.");return;}
+            if(!current.equals(mention)){if(++wait>=waitLimit(7))stop("منشن خودکار همان کاربر قطعی نیست؛ بررسی دستی لازم است.");return;}
             Bundle args=new Bundle();args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,mention+" "+draft);
             if(!e.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,args)){stop("وارد کردن پیش‌نویس ممکن نیست.");return;}
             state="draft";wait=0;status.setText("در حال بررسی متن و مقصد پاسخ…");return;
         }
-        if(!current.equals(mention+" "+draft)||sendNode(e)==null){if(++wait>=8){store.log("draft timeout: textMatch="+current.equals(mention+" "+draft)+" postButton="+(sendNode(e)!=null));stop("پیش‌نویس یا دکمه ارسال قطعی نیست؛ ارسال انجام نشد.");}return;}
+        if(!current.equals(mention+" "+draft)||sendNode(e)==null){if(++wait>=waitLimit(8)){store.log("draft timeout: textMatch="+current.equals(mention+" "+draft)+" postButton="+(sendNode(e)!=null));stop("پیش‌نویس یا دکمه ارسال قطعی نیست؛ ارسال انجام نشد.");}return;}
         submitDraft();
     }
 }
