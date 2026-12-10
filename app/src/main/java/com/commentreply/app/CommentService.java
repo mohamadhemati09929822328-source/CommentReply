@@ -29,15 +29,23 @@ public class CommentService extends AccessibilityService {
     TextView label(String t,int size){TextView v=new TextView(this);v.setText(t);v.setTextColor(MainActivity.FG);v.setTextSize(size);v.setGravity(Gravity.RIGHT);return v;}
     Button button(String text,int color,Runnable r){Button b=new Button(this);b.setText(text);b.setTextSize(13);b.setAllCaps(false);b.setTextColor(MainActivity.FG);b.setBackground(MainActivity.bg(color,dp(9)));b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(6),0,dp(6),0);b.setOnClickListener(v->{try{r.run();}catch(RuntimeException e){stop("خطای داخلی؛ عملیات متوقف شد.");}});return b;}
     void add(LinearLayout l,Button b){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(39),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));l.addView(b,lp);}
-    void makeOverlay(){overlay=new LinearLayout(this);overlay.setOrientation(1);overlay.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);overlay.setBackground(MainActivity.bg(0xf020253a,dp(15)));overlay.setPadding(dp(9),dp(5),dp(9),dp(5));TextView head=label("Comment Reply  ◈  تست ۱.۰.۱",15);overlay.addView(head);counter=label("",12);overlay.addView(counter);status=label("صفحه کامنت را باز کنید.",12);status.setMaxLines(5);overlay.addView(status);actions=new LinearLayout(this);overlay.addView(actions);start=button("شروع",MainActivity.ACCENT,this::begin);pause=button("توقف",0xff535d75,()->stop("توقف دستی؛ برای ادامه صفحه را بررسی کنید."));cancel=button("لغو",0xff8e354a,()->{stop("عملیات لغو شد؛ اطلاعات محفوظ است.");state="idle";});add(actions,start);add(actions,pause);add(actions,cancel);recovery=new LinearLayout(this);overlay.addView(recovery);yes=button("ثبت شده",0xff197958,()->resolve(true));no=button("ثبت نشده",0xff8e354a,()->resolve(false));add(recovery,yes);add(recovery,no);recovery.setVisibility(View.GONE);Button diag=button("عیب‌یابی صفحه",0xff353d58,this::diagnose);overlay.addView(diag,new LinearLayout.LayoutParams(-1,dp(34)));params=new WindowManager.LayoutParams(dp(276),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);params.gravity=Gravity.TOP|Gravity.START;params.x=dp(12);params.y=dp(64);overlay.setVisibility(View.GONE);wm.addView(overlay,params);head.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,android.view.MotionEvent e){switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();ox=params.x;oy=params.y;moved=false;return true;case MotionEvent.ACTION_MOVE:float dx=e.getRawX()-x,dy=e.getRawY()-y;if(Math.abs(dx)+Math.abs(dy)>dp(8))moved=true;if(moved){params.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-dp(276),ox+(int)dx));params.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-dp(180),oy+(int)dy));wm.updateViewLayout(overlay,params);}return true;case MotionEvent.ACTION_UP:if(!moved){minimized=!minimized;counter.setVisibility(minimized?View.GONE:View.VISIBLE);status.setVisibility(minimized?View.GONE:View.VISIBLE);actions.setVisibility(minimized?View.GONE:View.VISIBLE);diag.setVisibility(minimized?View.GONE:View.VISIBLE);refresh();}return true;}return false;}});}
+    void makeOverlay(){overlay=new LinearLayout(this);overlay.setOrientation(1);overlay.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);overlay.setBackground(MainActivity.bg(0xf020253a,dp(15)));overlay.setPadding(dp(9),dp(5),dp(9),dp(5));TextView head=label("Comment Reply  ◈  تست ۱.۰.۲",15);overlay.addView(head);counter=label("",12);overlay.addView(counter);status=label("صفحه کامنت را باز کنید.",12);status.setMaxLines(5);overlay.addView(status);actions=new LinearLayout(this);overlay.addView(actions);start=button("شروع",MainActivity.ACCENT,this::begin);pause=button("توقف",0xff535d75,()->stop("توقف دستی؛ برای ادامه صفحه را بررسی کنید."));cancel=button("لغو",0xff8e354a,()->{stop("عملیات لغو شد؛ اطلاعات محفوظ است.");state="idle";});add(actions,start);add(actions,pause);add(actions,cancel);recovery=new LinearLayout(this);overlay.addView(recovery);yes=button("ثبت شده",0xff197958,()->resolve(true));no=button("ثبت نشده",0xff8e354a,()->resolve(false));add(recovery,yes);add(recovery,no);recovery.setVisibility(View.GONE);Button diag=button("عیب‌یابی صفحه",0xff353d58,this::diagnose);overlay.addView(diag,new LinearLayout.LayoutParams(-1,dp(34)));params=new WindowManager.LayoutParams(dp(276),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);params.gravity=Gravity.TOP|Gravity.START;params.x=dp(12);params.y=dp(64);overlay.setVisibility(View.GONE);wm.addView(overlay,params);head.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,android.view.MotionEvent e){switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();ox=params.x;oy=params.y;moved=false;return true;case MotionEvent.ACTION_MOVE:float dx=e.getRawX()-x,dy=e.getRawY()-y;if(Math.abs(dx)+Math.abs(dy)>dp(8))moved=true;if(moved){params.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-dp(276),ox+(int)dx));params.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-dp(180),oy+(int)dy));wm.updateViewLayout(overlay,params);}return true;case MotionEvent.ACTION_UP:if(!moved){minimized=!minimized;counter.setVisibility(minimized?View.GONE:View.VISIBLE);status.setVisibility(minimized?View.GONE:View.VISIBLE);actions.setVisibility(minimized?View.GONE:View.VISIBLE);diag.setVisibility(minimized?View.GONE:View.VISIBLE);refresh();}return true;}return false;}});}
     // Diagnostic build: logs structural information only; never logs comments or usernames.
     void diagnose(){
         if(running)stop("برای عیب‌یابی متوقف شد.");
         AccessibilityNodeInfo root=getRootInActiveWindow();
         if(!instagram(root)){stop("فقط در صفحه اینستاگرام عیب‌یابی کنید.");return;}
-        StringBuilder b=new StringBuilder("عیب‌یابی نسخه ۱.۰.۱ (بدون متن شخصی):\n");
+        StringBuilder b=new StringBuilder("عیب‌یابی نسخه ۱.۰.۲ (بدون متن شخصی):\n");
         b.append("sheet=").append(sheetScreen(root)).append(" screen=").append(commentScreen(root)).append("\n");
-        diagnosticTree(root,b,"0",0,new int[]{0});
+        b.append(rowReport(root));
+        AccessibilityNodeInfo e=editNode(root);
+        b.append("composer=").append(e==null?"none":str(e.getViewIdResourceName())).append(" hint=").append(e!=null&&e.isShowingHintText()).append("\n");
+        if(e!=null){
+            b.append("composer_length=").append(editText(e).length()).append("\n");
+            AccessibilityNodeInfo parent=e.getParent();
+            if(parent!=null)diagnosticTree(parent,b,"composer",0,new int[]{0});
+        }
+
         store.log(b.toString());
         status.setText("گزارش جدید ذخیره شد؛ در بخش گزارش عملیات آن را کپی کنید.");
     }
@@ -70,7 +78,10 @@ public class CommentService extends AccessibilityService {
         AccessibilityNodeInfo root=getRootInActiveWindow();
         if(!instagram(root)){stop("ابتدا صفحه کامنت اینستاگرام را باز کنید.");return;}
         if(!commentScreen(root)){stop("صفحه کامنت یا پاسخ‌ها به‌طور قطعی شناسایی نشد.");return;}
-        stop("صفحه کامنت شناسایی شد؛ نسخه عیب‌یابی است. برای بررسی قلب‌ها، عیب‌یابی صفحه را بزنید.");
+        ArrayList<Row> a=rows(root);int white=0,red=0,unknown=0,partial=0;
+        for(Row r:a){if(r.partial)partial++;if(r.liked==1)white++;else if(r.liked==2)red++;else unknown++;}
+        stop("قلب سفید: "+white+" | قرمز: "+red+" | نامشخص: "+unknown+"\nردیف ناقص: "+partial+" | نسخه بررسی، بدون ارسال");
+        store.log("بررسی ردیف‌ها ۱.۰.۲:\n"+rowReport(root));
     }
     void resolve(boolean sent){if(running||!store.pending().optString("state").equals("sending"))return;
         if(!confirmChoice.equals(sent?"yes":"no")){confirmChoice=sent?"yes":"no";status.setText(sent?"اگر پاسخ زیر همان کامنت ثبت شده، دوباره «ثبت شده» را بزنید.":"اگر پاسخ ارسال نشده و پیش‌نویس پاک شده، دوباره «ثبت نشده» را بزنید.");return;}confirmChoice="";if(sent){store.confirm();store.log("ثبت پاسخ با تأیید کاربر؛ لایک در انتظار.");stop("پاسخ تأیید شد؛ همان کامنت را باز کنید و ادامه را بزنید.");}else{store.clear();store.log("عدم ارسال با تأیید کاربر.");stop("وضعیت ارسال پاک شد؛ صفحه را بررسی و ادامه را بزنید.");}}
@@ -82,7 +93,18 @@ public class CommentService extends AccessibilityService {
     static boolean exact(AccessibilityNodeInfo n,String s){return txt(n).equalsIgnoreCase(s)||desc(n).equalsIgnoreCase(s);}
     static String lower(String s){return s.toLowerCase(Locale.ROOT);}
     static boolean reply(AccessibilityNodeInfo n){String t=lower(txt(n)),d=lower(desc(n));return t.equals("reply")||d.equals("reply")||d.equals("reply to comment");}
-    static int like(AccessibilityNodeInfo n){String d=lower(desc(n)),t=lower(txt(n));if(d.equals("unlike")||d.equals("unlike comment")||t.equals("unlike"))return 2;if(d.equals("like")||d.equals("like comment")||t.equals("like"))return 1;return 0;}
+    // Use the actionable parent, not the decorative Like image.
+    static int like(AccessibilityNodeInfo n){
+        if(!n.isClickable()||!n.isEnabled()||!str(n.getClassName()).endsWith("Button"))return 0;
+        String d=lower(desc(n));
+        boolean un=Pattern.compile("(?<![a-z])unlike(?![a-z])").matcher(d).find();
+        boolean li=Pattern.compile("(?<![a-z])like(?![a-z])").matcher(d).find();
+        if(un==li||!Pattern.compile("(?<![a-z])comment(?![a-z])").matcher(d).find())return 0;
+        int images=0;boolean selected=false;
+        for(AccessibilityNodeInfo child:nodes(n))if(child!=n&&str(child.getClassName()).endsWith("ImageView")&&exact(child,"Like")){images++;selected=child.isSelected();}
+        if(images!=1||selected!=un)return 0;
+        return un?2:1;
+    }
     static ArrayList<AccessibilityNodeInfo> nodes(AccessibilityNodeInfo n){ArrayList<AccessibilityNodeInfo>a=new ArrayList<>();walk(n,a,0);return a;}
     static void walk(AccessibilityNodeInfo n,ArrayList<AccessibilityNodeInfo>a,int depth){if(n==null||depth>60||a.size()>3000||!n.isVisibleToUser())return;a.add(n);for(int i=0;i<n.getChildCount();i++)walk(n.getChild(i),a,depth+1);}
     boolean sheetScreen(AccessibilityNodeInfo n){
@@ -99,8 +121,55 @@ public class CommentService extends AccessibilityService {
     boolean commentScreen(AccessibilityNodeInfo n){if(!instagram(n))return false;if(sheetScreen(n))return true;for(AccessibilityNodeInfo a:nodes(n))if(exact(a,"Comments")||exact(a,"Replies"))return true;return false;}
     boolean tap(AccessibilityNodeInfo n){if(n==null||!n.isVisibleToUser())return false;if(n.isEnabled()&&n.isClickable())return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);AccessibilityNodeInfo p=n.getParent();if(p!=null&&p.isClickable()&&p.isEnabled()&&p.getChildCount()<=2&&p.isVisibleToUser())return p.performAction(AccessibilityNodeInfo.ACTION_CLICK);return false;}
     static Rect bounds(AccessibilityNodeInfo n){Rect r=new Rect();n.getBoundsInScreen(r);return r;}
-    static class Row {AccessibilityNodeInfo container,reply,heart;String user="",comment="",key="";int liked=0,y;boolean valid=false;}
-    ArrayList<Row> rows(AccessibilityNodeInfo root){ArrayList<Row> out=new ArrayList<>();for(AccessibilityNodeInfo n:nodes(root)){if(!reply(n))continue;Row r=new Row();r.reply=n;r.y=bounds(n).centerY();AccessibilityNodeInfo p=n.getParent();for(int depth=0;p!=null&&depth<6;depth++,p=p.getParent()){ArrayList<AccessibilityNodeInfo>a=nodes(p);int nr=0,nh=0;AccessibilityNodeInfo heart=null;for(AccessibilityNodeInfo x:a){if(reply(x))nr++;if(like(x)>0){nh++;heart=x;}}if(nr>1||nh>1)break;if(nr==1&&nh==1){r.heart=heart;r.liked=like(heart);r.container=p;ArrayList<String> ts=new ArrayList<>();for(AccessibilityNodeInfo x:a){String t=txt(x);if(t.isEmpty()||reply(x)||like(x)>0||metadata(t)||x.isEditable())continue;if(x.getChildCount()==0)ts.add(t);}if(ts.size()==2&&Core.username(ts.get(0))){r.user=ts.get(0);r.comment=ts.get(1);r.key=Core.key(r.user,r.comment);r.valid=true;break;}if(ts.size()==1&&ts.get(0).contains("\n")){String[] parts=ts.get(0).split("\n",2);if(Core.username(parts[0].trim())&&!parts[1].trim().isEmpty()){r.user=parts[0].trim();r.comment=parts[1].trim();r.key=Core.key(r.user,r.comment);r.valid=true;break;}}}}out.add(r);}out.sort((a,b)->Integer.compare(b.y,a.y));return out;}
+    static class Row {AccessibilityNodeInfo container,reply,heart;String user="",comment="",key="",raw="",shape="";int liked=0,y;boolean valid=false,partial=false;}
+    static boolean id(AccessibilityNodeInfo n,String name){return str(n.getViewIdResourceName()).equals(IG+":id/"+name);}
+    static String value(AccessibilityNodeInfo n){String t=txt(n),d=desc(n);return !t.isEmpty()?t:d;}
+    static String knownShape(String raw,String user,String keywords){
+        String v=raw;
+        if(!user.isEmpty())v=v.replace(user,"<USER>");
+        for(String k:keywords.split("[,،\\n;؛]+")){k=k.trim();if(!k.isEmpty())v=v.replace(k,"<KEY>");}
+        // Never expose arbitrary content. Preserve only structural labels and lengths.
+        java.util.regex.Matcher m=Pattern.compile("<USER>|<KEY>|(?i:\\b(?:comment|commented|by|said|says|wrote|from|text|reply|replied|on|at)\\b)|[\\s:,.؛،!?؟()\\-]+|.",Pattern.DOTALL).matcher(v);
+        StringBuilder b=new StringBuilder();int hidden=0;
+        while(m.find()){String x=m.group();boolean safe=x.equals("<USER>")||x.equals("<KEY>")||x.matches("(?i)comment|commented|by|said|says|wrote|from|text|reply|replied|on|at")||x.matches("[\\s:,.؛،!?؟()\\-]+");
+            if(safe){if(hidden>0){b.append("<TEXT:").append(hidden).append('>');hidden=0;}b.append(x.replace("\n","\\n"));}else hidden+=x.length();
+        }
+        if(hidden>0)b.append("<TEXT:").append(hidden).append('>');return b.toString();
+    }
+    static String plainComment(String raw,String user,String keywords){
+        if(Core.matches(raw,keywords))return raw;
+        String q=Pattern.quote(user);
+        for(String prefix:new String[]{"(?i)^comment\\s*:\\s*", "(?i)^"+q+"\\s*:\\s*", "(?i)^"+q+"\\s+(?:said|commented|wrote|says)\\s*:\\s*", "(?i)^comment\\s+by\\s+"+q+"\\s*:\\s*"}){
+            java.util.regex.Matcher m=Pattern.compile(prefix).matcher(raw);
+            if(m.find()){String c=raw.substring(m.end()).trim();if(Core.matches(c,keywords))return c;}
+        }
+        return "";
+    }
+    ArrayList<Row> rows(AccessibilityNodeInfo root){
+        ArrayList<Row> out=new ArrayList<>();AccessibilityNodeInfo list=null;
+        for(AccessibilityNodeInfo n:nodes(root))if(id(n,"sticky_header_list")){if(list!=null)return out;list=n;}
+        if(list==null)return out;Rect viewport=bounds(list);
+        for(int i=0;i<list.getChildCount();i++){
+            AccessibilityNodeInfo item=list.getChild(i);if(item==null||!item.isVisibleToUser())continue;
+            ArrayList<AccessibilityNodeInfo> all=nodes(item),replies=new ArrayList<>(),hearts=new ArrayList<>();
+            for(AccessibilityNodeInfo n:all){if(reply(n)&&n.isClickable()&&str(n.getClassName()).endsWith("Button"))replies.add(n);if(like(n)>0)hearts.add(n);}
+            if(replies.isEmpty()&&hearts.isEmpty())continue; // View more replies / separator
+            Row r=new Row();r.container=item;Rect br=bounds(item);r.y=br.centerY();r.partial=br.top<=viewport.top||br.bottom>=viewport.bottom;
+            if(hearts.size()==1){r.heart=hearts.get(0);r.liked=like(r.heart);}
+            if(replies.size()==1)r.reply=replies.get(0);
+            if(r.reply!=null){Rect replyBounds=bounds(r.reply);AccessibilityNodeInfo group=r.reply.getParent();ArrayList<AccessibilityNodeInfo> names=new ArrayList<>();
+                for(AccessibilityNodeInfo n:nodes(group))if(str(n.getClassName()).endsWith("TextView")&&!str(n.getClassName()).endsWith("EditText")&&Core.username(value(n))&&bounds(n).bottom<=replyBounds.top)names.add(n);
+                if(names.size()==1){AccessibilityNodeInfo name=names.get(0);r.user=value(name);AccessibilityNodeInfo header=name.getParent();ArrayList<AccessibilityNodeInfo> candidates=new ArrayList<>();Rect nb=bounds(name);
+                    if(header!=null)for(int j=0;j<header.getChildCount();j++){AccessibilityNodeInfo n=header.getChild(j);if(n==null||!n.isVisibleToUser())continue;Rect c=bounds(n);if(c.top>=nb.bottom&&c.bottom<=replyBounds.top&&!value(n).isEmpty()&&!n.isClickable()&&!n.isEditable())candidates.add(n);}
+                    if(candidates.size()==1){r.raw=value(candidates.get(0));r.shape=knownShape(r.raw,r.user,store.keywords());r.comment=plainComment(r.raw,r.user,store.keywords());}
+                }
+            }
+            if(r.reply!=null&&r.heart!=null&&!r.user.isEmpty()&&!r.comment.isEmpty()&&!r.partial){r.valid=true;r.key=Core.key(r.user,r.comment);}
+            out.add(r);
+        }
+        out.sort((a,b)->Integer.compare(b.y,a.y));return out;
+    }
+    String rowReport(AccessibilityNodeInfo root){StringBuilder b=new StringBuilder();ArrayList<Row>a=rows(root);b.append("rows=").append(a.size()).append(" (bottom-to-top)\n");int i=0;for(Row r:a){b.append(++i).append(" heart=").append(r.liked==1?"WHITE":r.liked==2?"RED":"UNKNOWN").append(" partial=").append(r.partial).append(" reply=").append(r.reply!=null).append(" user=").append(!r.user.isEmpty()).append(" known=").append(!r.comment.isEmpty()).append(" ready=").append(r.valid).append(" shape=").append(r.shape).append('\n');}return b.toString();}
     static boolean metadata(String s){String t=lower(s);return t.matches("\\d+\\s*(s|m|h|d|w|y|sec|secs|min|mins|hr|hrs|day|days|week|weeks|likes?|replies)")||t.equals("edited")||t.equals("pinned")||t.equals("author")||t.equals("verified")||t.equals("just now")||t.equals("see translation")||t.matches("view (all )?\\d+ repl(y|ies)")||t.matches("\\d+");}
     Row find(ArrayList<Row> a,String key){Row found=null;for(Row r:a)if(r.valid&&r.key.equals(key)){if(found!=null)return null;found=r;}return found;}
     String signature(ArrayList<Row>a){StringBuilder b=new StringBuilder();for(Row r:a)b.append(r.key).append(':').append(r.liked).append('|');return b.toString();}
