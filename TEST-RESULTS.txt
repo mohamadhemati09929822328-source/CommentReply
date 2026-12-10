@@ -1,0 +1,8 @@
+PASS: 397 assertions
+PASS: Java syntax parsed for 5 source files (not Android compilation)
+PASS XML: app/src/main/AndroidManifest.xml
+PASS XML: app/src/main/res/xml/accessibility.xml
+PASS XML: app/src/main/res/values/strings.xml
+PASS XML: app/src/main/res/drawable/ic_app.xml
+PASS YAML: workflow parsed
+NOT RUN: Android compilation, Android lint, device / Instagram integration tests (SDK and device unavailable).
