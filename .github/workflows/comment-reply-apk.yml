@@ -1,4 +1,4 @@
-name: COMMENT REPLY - APK - Gradle 8.10.2
+name: Comment Reply APK
 
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -21,10 +22,9 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Run core tests
         run: bash tests/run.sh
