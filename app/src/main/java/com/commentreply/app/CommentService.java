@@ -1,4 +1,3 @@
-
 package com.commentreply.app;
 
 import android.accessibilityservice.AccessibilityService;
@@ -30,16 +29,22 @@ public class CommentService extends AccessibilityService {
     TextView label(String t,int size){TextView v=new TextView(this);v.setText(t);v.setTextColor(MainActivity.FG);v.setTextSize(size);v.setGravity(Gravity.RIGHT);return v;}
     Button button(String text,int color,Runnable r){Button b=new Button(this);b.setText(text);b.setTextSize(13);b.setAllCaps(false);b.setTextColor(MainActivity.FG);b.setBackground(MainActivity.bg(color,dp(9)));b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(6),0,dp(6),0);b.setOnClickListener(v->{try{r.run();}catch(RuntimeException e){stop("خطای داخلی؛ عملیات متوقف شد.");}});return b;}
     void add(LinearLayout l,Button b){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(39),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));l.addView(b,lp);}
-    void makeOverlay(){overlay=new LinearLayout(this);overlay.setOrientation(1);overlay.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);overlay.setBackground(MainActivity.bg(0xf020253a,dp(15)));overlay.setPadding(dp(9),dp(5),dp(9),dp(5));TextView head=label("Comment Reply  ◈  ۱.۰.۵",15);overlay.addView(head);counter=label("",12);overlay.addView(counter);status=label("صفحه کامنت را باز کنید.",12);status.setMaxLines(5);overlay.addView(status);actions=new LinearLayout(this);overlay.addView(actions);start=button("شروع",MainActivity.ACCENT,this::begin);pause=button("توقف",0xff535d75,()->stop("توقف دستی؛ برای ادامه صفحه را بررسی کنید."));cancel=button("لغو",0xff8e354a,()->{stop("عملیات لغو شد؛ اطلاعات محفوظ است.");state="idle";});add(actions,start);add(actions,pause);add(actions,cancel);recovery=new LinearLayout(this);overlay.addView(recovery);yes=button("ثبت شده",0xff197958,()->resolve(true));no=button("ثبت نشده",0xff8e354a,()->resolve(false));add(recovery,yes);add(recovery,no);recovery.setVisibility(View.GONE);Button diag=button("عیب‌یابی صفحه",0xff353d58,this::diagnose);overlay.addView(diag,new LinearLayout.LayoutParams(-1,dp(34)));params=new WindowManager.LayoutParams(dp(276),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);params.gravity=Gravity.TOP|Gravity.START;params.x=dp(12);params.y=dp(64);overlay.setVisibility(View.GONE);wm.addView(overlay,params);head.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,android.view.MotionEvent e){switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();ox=params.x;oy=params.y;moved=false;return true;case MotionEvent.ACTION_MOVE:float dx=e.getRawX()-x,dy=e.getRawY()-y;if(Math.abs(dx)+Math.abs(dy)>dp(8))moved=true;if(moved){params.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-dp(276),ox+(int)dx));params.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-dp(180),oy+(int)dy));wm.updateViewLayout(overlay,params);}return true;case MotionEvent.ACTION_UP:if(!moved){minimized=!minimized;counter.setVisibility(minimized?View.GONE:View.VISIBLE);status.setVisibility(minimized?View.GONE:View.VISIBLE);actions.setVisibility(minimized?View.GONE:View.VISIBLE);diag.setVisibility(minimized?View.GONE:View.VISIBLE);refresh();}return true;}return false;}});}
+    void makeOverlay(){overlay=new LinearLayout(this);overlay.setOrientation(1);overlay.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);overlay.setBackground(MainActivity.bg(0xf020253a,dp(15)));overlay.setPadding(dp(9),dp(5),dp(9),dp(5));TextView head=label("Comment Reply  ◈  ۱.۰.۶",15);overlay.addView(head);counter=label("",12);overlay.addView(counter);status=label("صفحه کامنت را باز کنید.",12);status.setMaxLines(5);overlay.addView(status);actions=new LinearLayout(this);overlay.addView(actions);start=button("شروع",MainActivity.ACCENT,this::begin);pause=button("توقف",0xff535d75,()->stop("توقف دستی؛ برای ادامه صفحه را بررسی کنید."));cancel=button("لغو",0xff8e354a,()->{stop("عملیات لغو شد؛ اطلاعات محفوظ است.");state="idle";});add(actions,start);add(actions,pause);add(actions,cancel);recovery=new LinearLayout(this);overlay.addView(recovery);yes=button("ثبت شده",0xff197958,()->resolve(true));no=button("ثبت نشده",0xff8e354a,()->resolve(false));add(recovery,yes);add(recovery,no);recovery.setVisibility(View.GONE);Button diag=button("عیب‌یابی صفحه",0xff353d58,this::diagnose);overlay.addView(diag,new LinearLayout.LayoutParams(-1,dp(34)));params=new WindowManager.LayoutParams(dp(276),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);params.gravity=Gravity.TOP|Gravity.START;params.x=dp(12);params.y=dp(64);overlay.setVisibility(View.GONE);wm.addView(overlay,params);head.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,android.view.MotionEvent e){switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();ox=params.x;oy=params.y;moved=false;return true;case MotionEvent.ACTION_MOVE:float dx=e.getRawX()-x,dy=e.getRawY()-y;if(Math.abs(dx)+Math.abs(dy)>dp(8))moved=true;if(moved){params.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-dp(276),ox+(int)dx));params.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-dp(180),oy+(int)dy));wm.updateViewLayout(overlay,params);}return true;case MotionEvent.ACTION_UP:if(!moved){minimized=!minimized;counter.setVisibility(minimized?View.GONE:View.VISIBLE);status.setVisibility(minimized?View.GONE:View.VISIBLE);actions.setVisibility(minimized?View.GONE:View.VISIBLE);diag.setVisibility(minimized?View.GONE:View.VISIBLE);refresh();}return true;}return false;}});}
     // Diagnostic build: logs structural information only; never logs comments or usernames.
     void diagnose(){
         if(running)stop("برای عیب‌یابی متوقف شد.");
         AccessibilityNodeInfo root=getRootInActiveWindow();
         if(!instagram(root)){stop("فقط در صفحه اینستاگرام عیب‌یابی کنید.");return;}
-        StringBuilder b=new StringBuilder("عیب‌یابی نسخه ۱.۰.۵ (بدون متن شخصی):\n");
+        StringBuilder b=new StringBuilder("عیب‌یابی نسخه ۱.۰.۶ (بدون متن شخصی):\n");
         b.append("pending=").append(store.pending().optString("state","none")).append(" ime=").append(imeVisible()).append("\n");
         b.append("sheet=").append(sheetScreen(root)).append(" screen=").append(commentScreen(root)).append("\n");
         b.append(rowReport(root));
+        JSONObject pending=store.pending();
+        if(pending.has("state")){
+            ArrayList<Row> a=rows(root);Row r=find(a,pending.optString("key"));
+            b.append("pending_target_visible=").append(r!=null).append("\n");
+            if(r!=null){String previousDraft=draft;draft=pending.optString("text");try{b.append("pending_reply_proof=").append(replyProof(a,r)).append("\n");}finally{draft=previousDraft;}}
+        }
         AccessibilityNodeInfo e=editNode(root);
         b.append("composer=").append(e==null?"none":str(e.getViewIdResourceName())).append(" hint=").append(e!=null&&e.isShowingHintText()).append("\n");
         if(e!=null){
@@ -104,7 +109,7 @@ public class CommentService extends AccessibilityService {
         if(parentIndent<0){for(Row r:a)if(!r.partial&&r.nameX>=0)parentIndent=parentIndent<0?r.nameX:Math.min(parentIndent,r.nameX);}
         for(int i=0;i<a.size();i++){
             Row r=a.get(i);
-            if(r.liked==2)continue;
+            if(r.liked==2||r.ownEdit)continue;
             // Expanded nested replies are not independent top-level comments.
             if(parentIndent>=0&&r.nameX>parentIndent+dp(8))continue;
             if(r.partial){
@@ -190,7 +195,7 @@ public class CommentService extends AccessibilityService {
     boolean commentScreen(AccessibilityNodeInfo n){if(!instagram(n))return false;if(sheetScreen(n))return true;for(AccessibilityNodeInfo a:nodes(n))if(exact(a,"Comments")||exact(a,"Replies"))return true;return false;}
     boolean tap(AccessibilityNodeInfo n){if(n==null||!n.isVisibleToUser())return false;if(n.isEnabled()&&n.isClickable())return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);AccessibilityNodeInfo p=n.getParent();if(p!=null&&p.isClickable()&&p.isEnabled()&&p.getChildCount()<=2&&p.isVisibleToUser())return p.performAction(AccessibilityNodeInfo.ACTION_CLICK);return false;}
     static Rect bounds(AccessibilityNodeInfo n){Rect r=new Rect();n.getBoundsInScreen(r);return r;}
-    static class Row {AccessibilityNodeInfo container,reply,heart;String user="",comment="",key="",raw="",shape="",age="";int liked=0,y,nameX=-1;boolean valid=false,partial=false;}
+    static class Row {AccessibilityNodeInfo container,reply,heart;String user="",comment="",key="",raw="",shape="",age="";int liked=0,y,nameX=-1;boolean valid=false,partial=false,ownEdit=false;}
     static boolean id(AccessibilityNodeInfo n,String name){return str(n.getViewIdResourceName()).equals(IG+":id/"+name);}
     static String value(AccessibilityNodeInfo n){String t=txt(n),d=desc(n);return !t.isEmpty()?t:d;}
     static String knownShape(String raw,String user,String keywords){
@@ -230,11 +235,28 @@ public class CommentService extends AccessibilityService {
             Row r=new Row();r.container=item;Rect br=bounds(item);r.y=br.centerY();r.partial=br.top<=viewport.top||br.bottom>=viewport.bottom;
             if(hearts.size()==1){r.heart=hearts.get(0);r.liked=like(r.heart);}
             if(replies.size()==1)r.reply=replies.get(0);
-            if(r.reply!=null){Rect replyBounds=bounds(r.reply);AccessibilityNodeInfo group=r.reply.getParent();ArrayList<AccessibilityNodeInfo> names=new ArrayList<>();
+            for(AccessibilityNodeInfo n:all)if(exact(n,"Edit")&&n.isClickable()&&str(n.getClassName()).endsWith("Button"))r.ownEdit=true;
+            if(r.reply!=null){
+                Rect replyBounds=bounds(r.reply);AccessibilityNodeInfo group=r.reply.getParent();
+                ArrayList<AccessibilityNodeInfo> names=new ArrayList<>();
                 for(AccessibilityNodeInfo n:nodes(group))if(str(n.getClassName()).endsWith("TextView")&&!str(n.getClassName()).endsWith("EditText")&&Core.username(value(n))&&bounds(n).bottom<=replyBounds.top)names.add(n);
-                if(names.size()==1){AccessibilityNodeInfo name=names.get(0);r.user=value(name);r.nameX=bounds(name).left;AccessibilityNodeInfo header=name.getParent();ArrayList<AccessibilityNodeInfo> candidates=new ArrayList<>();Rect nb=bounds(name);
-                    if(header!=null)for(int j=0;j<header.getChildCount();j++){AccessibilityNodeInfo n=header.getChild(j);if(n==null||!n.isVisibleToUser())continue;Rect c=bounds(n);if(c.top<=nb.bottom&&c.left>=nb.right&&!value(n).isEmpty()&&(metadata(value(n))||recentAge(value(n))))r.age=value(n);if(c.top>=nb.bottom&&c.bottom<=replyBounds.top&&!value(n).isEmpty()&&!n.isClickable()&&!n.isEditable())candidates.add(n);}
-                    if(candidates.size()==1){r.raw=value(candidates.get(0));r.shape=knownShape(r.raw,r.user,store.keywords());r.comment=plainComment(r.raw,r.user,store.keywords());}
+                // A Follow or Author label can be a TextView as well. Bind the name to the actual body prefix.
+                ArrayList<AccessibilityNodeInfo> matchingNames=new ArrayList<>(),matchingBodies=new ArrayList<>();
+                ArrayList<AccessibilityNodeInfo> fallbackNames=new ArrayList<>(),fallbackBodies=new ArrayList<>();
+                for(AccessibilityNodeInfo name:names){
+                    AccessibilityNodeInfo header=name.getParent();if(header==null)continue;Rect nb=bounds(name);
+                    for(int j=0;j<header.getChildCount();j++){
+                        AccessibilityNodeInfo n=header.getChild(j);if(n==null||!n.isVisibleToUser())continue;Rect c=bounds(n);String v=value(n);
+                        if(c.top<nb.bottom||c.bottom>replyBounds.top||v.isEmpty()||n.isClickable()||n.isEditable())continue;
+                        if(!rawBody(v,value(name)).isEmpty()){matchingNames.add(name);matchingBodies.add(n);}
+                        if(!headerLabel(value(name))&&Core.matches(v,store.keywords())){fallbackNames.add(name);fallbackBodies.add(n);}
+                    }
+                }
+                if(matchingNames.isEmpty()&&fallbackNames.size()==1){matchingNames=fallbackNames;matchingBodies=fallbackBodies;}
+                if(matchingNames.size()==1){
+                    AccessibilityNodeInfo name=matchingNames.get(0);r.user=value(name);r.nameX=bounds(name).left;Rect nb=bounds(name);AccessibilityNodeInfo header=name.getParent();
+                    r.raw=value(matchingBodies.get(0));r.shape=knownShape(r.raw,r.user,store.keywords());r.comment=plainComment(r.raw,r.user,store.keywords());
+                    for(int j=0;j<header.getChildCount();j++){AccessibilityNodeInfo n=header.getChild(j);if(n==null||!n.isVisibleToUser())continue;Rect c=bounds(n);String v=value(n);if(c.top<=nb.bottom&&c.left>=nb.right&&(metadata(v)||recentAge(v))){if(recentAge(v)||r.age.isEmpty())r.age=v;}}
                 }
             }
             if(r.reply!=null&&r.heart!=null&&!r.user.isEmpty()&&!r.comment.isEmpty()&&!r.partial){r.valid=true;r.key=Core.key(r.user,r.comment);}
@@ -242,7 +264,7 @@ public class CommentService extends AccessibilityService {
         }
         out.sort((a,b)->Integer.compare(b.y,a.y));return out;
     }
-    String rowReport(AccessibilityNodeInfo root){StringBuilder b=new StringBuilder();ArrayList<Row>a=rows(root);b.append("rows=").append(a.size()).append(" (bottom-to-top)\n");int i=0;for(Row r:a){b.append(++i).append(" heart=").append(r.liked==1?"WHITE":r.liked==2?"RED":"UNKNOWN").append(" partial=").append(r.partial).append(" reply=").append(r.reply!=null).append(" user=").append(!r.user.isEmpty()).append(" known=").append(!r.comment.isEmpty()).append(" ready=").append(r.valid).append(" shape=").append(r.shape).append('\n');}return b.toString();}
+    String rowReport(AccessibilityNodeInfo root){StringBuilder b=new StringBuilder();ArrayList<Row>a=rows(root);b.append("rows=").append(a.size()).append(" (bottom-to-top)\n");int i=0;for(Row r:a){b.append(++i).append(" heart=").append(r.liked==1?"WHITE":r.liked==2?"RED":"UNKNOWN").append(" partial=").append(r.partial).append(" reply=").append(r.reply!=null).append(" user=").append(!r.user.isEmpty()).append(" known=").append(!r.comment.isEmpty()).append(" ready=").append(r.valid).append(" ownEdit=").append(r.ownEdit).append(" recent=").append(recentAge(r.age)).append(" shape=").append(r.shape).append('\n');}return b.toString();}
     static boolean metadata(String s){String t=lower(s);return t.matches("\\d+\\s*(s|m|h|d|w|y|sec|secs|min|mins|hr|hrs|day|days|week|weeks|likes?|replies)")||t.matches("\\d+\\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?) ago")||t.equals("edited")||t.equals("pinned")||t.equals("author")||t.equals("verified")||t.equals("just now")||t.equals("see translation")||t.matches("view (all )?\\d+ repl(y|ies)")||t.matches("\\d+");}
     Row find(ArrayList<Row> a,String key){Row found=null;for(Row r:a)if(r.valid&&r.key.equals(key)){if(found!=null)return null;found=r;}return found;}
     String signature(ArrayList<Row>a){StringBuilder b=new StringBuilder();for(Row r:a)b.append(r.key).append(':').append(r.liked).append('|');return b.toString();}
@@ -255,21 +277,29 @@ public class CommentService extends AccessibilityService {
         AccessibilityNodeInfo found=null;for(int i=0;i<p.getChildCount();i++){AccessibilityNodeInfo n=p.getChild(i);if(n!=null&&id(n,"layout_comment_thread_post_button_icon")&&exact(n,"Post")&&n.isVisibleToUser()&&n.isEnabled()&&n.isClickable()){if(found!=null)return null;found=n;}}
         return found;
     }
-    static boolean recentAge(String age){String v=lower(age).trim();return v.equals("just now")||v.equals("now")||v.matches("(?:[0-9]|[1-5][0-9])\\s*(?:s|sec|secs|seconds?)(?: ago)?");}
+    static boolean headerLabel(String value){String v=lower(value);return v.equals("follow")||v.equals("following")||v.equals("author")||v.equals("verified")||v.equals("edited")||v.equals("pinned");}
+    static String proofText(String value){
+        if(value==null)return "";
+        return java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFC)
+            .replaceAll("[\\u200e\\u200f\\u061c\\u202a-\\u202e\\u2066-\\u2069\\ufe0e\\ufe0f]", "")
+            .replaceAll("[\\s\\p{Z}]+", " ").trim();
+    }
+    static boolean recentAge(String age){String v=lower(proofText(age));return v.matches("(?:just now|now|(?:[0-9]|[1-5][0-9])\\s*(?:s|sec|secs|seconds?)(?: ago)?)(?:\\s*[·•・]\\s*(?:author|edited))?");}
     static String rawBody(String raw,String user){
         String gap="[\\s\\p{Z}\\u200e\\u200f\\u061c\\u202a-\\u202e\\u2066-\\u2069]";
         String prefix="(?i)^"+Pattern.quote(user)+gap+"+(?:said|commented|wrote|says)"+"(?:"+gap+"*[:：]"+gap+"*|"+gap+"+)";
         java.util.regex.Matcher m=Pattern.compile(prefix).matcher(raw);return m.find()?raw.substring(m.end()).trim():"";
     }
     int replyProof(ArrayList<Row> a,Row target){
-        // List is sorted bottom-to-top. Only examine rows immediately below the parent, never another top-level comment.
+        // List is sorted bottom-to-top. Only examine replies under the exact parent.
         int idx=a.indexOf(target),count=0;if(idx<0||target.nameX<0)return 0;
+        String expected=proofText(draft),expectedMention=proofText("@"+target.user+" "+draft);
         for(int j=idx-1;j>=0;j--){Row c=a.get(j);
             if(c.nameX<0||c.nameX<=target.nameX+dp(8))break;
             if(c.partial||c.user.isEmpty()||c.raw.isEmpty())continue;
-            String body=rawBody(c.raw,c.user);
-            if(!body.equals(draft)&&!body.equals("@"+target.user+" "+draft))continue;
-            if(!account.isEmpty()&&!account.equalsIgnoreCase(c.user))continue;
+            String body=proofText(rawBody(c.raw,c.user));
+            if(!body.equals(expected)&&!body.equals(expectedMention))continue;
+            if(account.isEmpty()){if(!c.ownEdit)continue;}else if(!account.equalsIgnoreCase(c.user))continue;
             if(recentAge(c.age))count++;
         }
         return count;
