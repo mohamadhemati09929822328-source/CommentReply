@@ -21,7 +21,7 @@ public class CommentService extends AccessibilityService {
     static final String IG="com.instagram.android";
     final Handler handler=new Handler(Looper.getMainLooper());
     Store store; WindowManager wm; LinearLayout overlay,actions,recovery; TextView status,counter; Button start,pause,cancel,yes,no;
-    boolean running=false, connected=false, minimized=false; String state="idle", targetKey=""; String messageId="", draft="", account="", targetUser=""; int wait=0, baselineProof=0, parentIndent=-1; int scrollAttempts=0; String beforeScroll=""; boolean gestureInFlight=false; long verifyDeadline=0; boolean imeDismissed=false, expanded=false; WindowManager.LayoutParams params;
+    boolean running=false, connected=false, minimized=false; String state="idle", targetKey=""; String messageId="", draft="", account="", targetUser=""; int wait=0, baselineProof=0, parentIndent=-1; int scrollAttempts=0; String beforeScroll=""; final Map<String,Integer> scrollAnchors=new HashMap<>(); boolean gestureInFlight=false; long verifyDeadline=0; boolean imeDismissed=false, expanded=false; WindowManager.LayoutParams params;
     final Runnable tick=new Runnable(){public void run(){if(!connected)return;try{step();}catch(RuntimeException e){stop("خطای داخلی؛ عملیات متوقف شد.");if(store!=null)store.log("خطا: "+e.getClass().getSimpleName());}finally{if(connected)handler.postDelayed(this,running?stepDelay():1100);}}};
     // Increase check frequency by 20%, preserving the former time budgets.
     static int oldDelay(int setting){return Math.max(500,Math.round(setting*0.8f));}
@@ -68,29 +68,39 @@ public class CommentService extends AccessibilityService {
         if(a.isEmpty()){stop("ردیف کامنت قابل شناسایی نیست.");return;}
         if(account.isEmpty())account=accountFromHint(txt(e));
         if(parentIndent<0){for(Row r:a)if(!r.partial&&r.nameX>=0)parentIndent=parentIndent<0?r.nameX:Math.min(parentIndent,r.nameX);}
-        for(int i=0;i<a.size();i++){
-            Row r=a.get(i);
-            // Skip evidence is evaluated before text or identity validation.
-            if(r.liked==2||r.redEvidence||r.ownEdit||r.deleted||(!account.isEmpty()&&account.equalsIgnoreCase(r.user)))continue;
-            if(parentIndent>=0&&r.nameX>parentIndent+dp(8))continue;
-            if(r.partial)continue;
-            // No pending transaction exists at scan time. Unidentifiable rows may be skipped,
-            // but a positively identified white-heart comment with unknown text needs review.
+        for(Row r:a){
+            // Never silently pass a potential customer because the row is clipped,
+            // the identity is ambiguous, or the keyword is not recognized.
+            if(r.liked==2||r.redEvidence||r.ownEdit||(!account.isEmpty()&&account.equalsIgnoreCase(r.user)))continue;
+            if(r.deleted){review(r,"وضعیت حساب این کامنت نامشخص است؛ دستی بررسی کنید.");return;}
+            if(r.partial){
+                // At the upper edge, a short upward-list movement reveals the rest.
+                // At the lower edge, moving toward older/upper rows would lose it.
+                if(r.clipTop&&!r.clipBottom){requestScroll(root,a);return;}
+                review(r,"کامنت پایین صفحه ناقص است؛ آن را کامل نمایش دهید و شروع را بزنید.");return;
+            }
+            if(parentIndent>=0&&r.nameX>parentIndent+dp(8)){
+                review(r,"پاسخ تو در توی مشتری؛ قبل از ادامه دستی بررسی کنید.");return;
+            }
             boolean known=Core.matches(r.comment,store.keywords());
             boolean unique=known&&r.valid&&find(a,r.key)!=null&&uniqueUser(a,r.user);
             int decision=scanDecision(r.liked,r.reply!=null,!r.user.isEmpty(),known,r.valid,unique);
-            if(decision==1){logSkip(a,r,"ردیف یا هویت قابل تشخیص نیست");continue;}
-            if(decision==2){logSkip(a,r,"هویت کامنت یکتا نیست؛ بدون ارسال رد شد");continue;}
-            if(decision==3){stop("کامنت ناشناخته؛ دستی بررسی کنید.");return;}
+            if(decision==1){review(r,"کامنت یا وضعیت قلب خوانا نیست؛ این ردیف را بررسی کنید.");return;}
+            if(decision==2){review(r,"هویت کامنت قطعی نیست؛ ردیف را دستی بررسی کنید.");return;}
+            if(decision==3){review(r,"کامنت خارج از کلمات کلیدی؛ پاسخ مناسب را دستی بررسی کنید.");return;}
             Store.Msg m=nextRoundMessage();if(m==null){stop("سهمیه تمام شد.");return;}
             targetKey=r.key;targetUser=r.user;messageId=m.id;draft=m.text;wait=0;imeDismissed=false;expanded=false;
             baselineProof=replyProof(a,r);
-            if(baselineProof!=0){logSkip(a,r,"پاسخ مشابه از قبل دیده شد");continue;}
+            if(baselineProof!=0){review(r,"پاسخ مشابه از قبل دیده شد؛ برای جلوگیری از تکرار، دستی بررسی کنید.");return;}
             state="compose";
             if(!tap(r.reply)){stop("باز کردن پاسخ ممکن نیست؛ دستی بررسی کنید.");return;}
             status.setText("در حال باز کردن پاسخ…");return;
         }
         requestScroll(root,a);
+    }
+    void review(Row r,String reason){
+        store.log("نیاز به بررسی دستی: "+reason);
+        stop(reason+(r.user.isEmpty()?"":"\n@"+r.user));
     }
     // Return 0=eligible, 1=unreadable, 2=ambiguous identity, 3=unknown keyword.
     static int scanDecision(int liked,boolean reply,boolean user,boolean known,boolean valid,boolean unique){
@@ -98,6 +108,29 @@ public class CommentService extends AccessibilityService {
         if(!known)return 3;
         if(!valid||!unique)return 2;
         return 0;
+    }
+    // A scroll anchor is for overlap checks only, never for a reply or like.
+    static Map<String,Integer> anchors(ArrayList<Row> rows){
+        Map<String,Integer> result=new HashMap<>();Set<String> duplicates=new HashSet<>();
+        for(Row r:rows){
+            if(r.partial||r.user.isEmpty()||r.raw.isEmpty())continue;
+            String key=Core.key(r.user,r.raw);
+            if(duplicates.contains(key))continue;
+            if(result.containsKey(key)){result.remove(key);duplicates.add(key);}
+            else result.put(key,r.y);
+        }
+        return result;
+    }
+    static int scrollProgress(Map<String,Integer> before,Map<String,Integer> after,int minDelta){
+        boolean down=false,up=false;
+        for(Map.Entry<String,Integer> entry:before.entrySet()){
+            Integer y=after.get(entry.getKey());if(y==null)continue;
+            int delta=y-entry.getValue();
+            if(delta>=minDelta)down=true;
+            if(delta<=-minDelta)up=true;
+        }
+        if(up)return -1;
+        return down?1:0;
     }
     final LinkedHashSet<String> skipLogKeys=new LinkedHashSet<>();
     void logSkip(ArrayList<Row> a,Row r,String reason){
@@ -109,7 +142,7 @@ public class CommentService extends AccessibilityService {
     }
     void requestScroll(AccessibilityNodeInfo root,ArrayList<Row> a){
         if(imeVisible()){stop("برای ادامه، کیبورد را ببندید.");return;}
-        if(scrollAttempts>=6){stop("در این بخش کامنت قابل پاسخ دیگری پیدا نشد.");return;}
+        if(scrollAttempts>=6){stop("چند حرکت بدون پاسخ انجام شد؛ برای بررسی ادامه فهرست، صفحه را کنترل کنید و شروع را بزنید.");return;}
         AccessibilityNodeInfo list=null;
         for(AccessibilityNodeInfo n:nodes(root))if(id(n,"sticky_header_list")){if(list!=null){stop("لیست کامنت مشخص نیست.");return;}list=n;}
         if(list==null||!list.isScrollable()){stop("به انتهای بخش قابل بررسی رسیدید.");return;}
@@ -121,6 +154,8 @@ public class CommentService extends AccessibilityService {
             x=r.left+r.width()*0.82f;
             if(panel.intersects((int)x-8,(int)y-8,(int)x+8,(int)(y+distance)+8)){stop("پنل را از روی لیست کنار ببرید.");return;}
         }
+        scrollAnchors.clear();scrollAnchors.putAll(anchors(a));
+        if(scrollAnchors.isEmpty()){stop("ردیف مرجع برای حرکت مطمئن پیدا نشد؛ صفحه را کمی جابه‌جا کنید و شروع را بزنید.");return;}
         beforeScroll=signature(a);scrollAttempts++;state="scrollwait";gestureInFlight=true;wait=0;
         Path path=new Path();path.moveTo(x,y);path.lineTo(x,y+distance);
         GestureDescription g=new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,320)).build();
@@ -228,7 +263,7 @@ public class CommentService extends AccessibilityService {
     boolean commentScreen(AccessibilityNodeInfo n){if(!instagram(n))return false;if(sheetScreen(n))return true;for(AccessibilityNodeInfo a:nodes(n))if(exact(a,"Comments")||exact(a,"Replies"))return true;return false;}
     boolean tap(AccessibilityNodeInfo n){if(n==null||!n.isVisibleToUser())return false;if(n.isEnabled()&&n.isClickable())return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);AccessibilityNodeInfo p=n.getParent();if(p!=null&&p.isClickable()&&p.isEnabled()&&p.getChildCount()<=2&&p.isVisibleToUser())return p.performAction(AccessibilityNodeInfo.ACTION_CLICK);return false;}
     static Rect bounds(AccessibilityNodeInfo n){Rect r=new Rect();n.getBoundsInScreen(r);return r;}
-    static class Row {AccessibilityNodeInfo container,reply,heart;String user="",comment="",key="",raw="",shape="",age="";int liked=0,y,nameX=-1;boolean valid=false,partial=false,ownEdit=false,redEvidence=false,deleted=false;}
+    static class Row {AccessibilityNodeInfo container,reply,heart;String user="",comment="",key="",raw="",shape="",age="";int liked=0,y,nameX=-1;boolean valid=false,partial=false,clipTop=false,clipBottom=false,ownEdit=false,redEvidence=false,deleted=false;}
     static boolean id(AccessibilityNodeInfo n,String name){return str(n.getViewIdResourceName()).equals(IG+":id/"+name);}
     static String value(AccessibilityNodeInfo n){String t=txt(n),d=desc(n);return !t.isEmpty()?t:d;}
     static String knownShape(String raw,String user,String keywords){
@@ -264,16 +299,22 @@ public class CommentService extends AccessibilityService {
             AccessibilityNodeInfo item=list.getChild(i);if(item==null||!item.isVisibleToUser())continue;
             ArrayList<AccessibilityNodeInfo> all=nodes(item),replies=new ArrayList<>(),hearts=new ArrayList<>();
             for(AccessibilityNodeInfo n:all){if(reply(n)&&n.isClickable()&&str(n.getClassName()).endsWith("Button"))replies.add(n);if(like(n)>0)hearts.add(n);}
-            boolean explicitRed=false;
-            for(AccessibilityNodeInfo n:all)if(str(n.getClassName()).endsWith("Button")&&n.isClickable()&&redLabel(desc(n)))explicitRed=true;
-            if(replies.isEmpty()&&hearts.isEmpty()&&!explicitRed)continue; // View more replies / separator
-            Row r=new Row();r.container=item;Rect br=bounds(item);r.y=br.centerY();r.partial=br.top<=viewport.top||br.bottom>=viewport.bottom;
+            boolean explicitRed=false,heartClue=false;
+            for(AccessibilityNodeInfo n:all){
+                String cls=str(n.getClassName());
+                if(cls.endsWith("Button")&&n.isClickable()&&redLabel(desc(n)))explicitRed=true;
+                if((cls.endsWith("ImageView")&&exact(n,"Like"))||
+                   (cls.endsWith("Button")&&(redLabel(desc(n))||lower(desc(n)).matches(".*\\blike\\b.*\\bcomment\\b.*"))))heartClue=true;
+            }
+            if(replies.isEmpty()&&hearts.isEmpty()&&!explicitRed&&!heartClue)continue; // separators have no comment controls
+            Row r=new Row();r.container=item;Rect br=bounds(item);r.y=br.centerY();
+            r.clipTop=br.top<=viewport.top;r.clipBottom=br.bottom>=viewport.bottom;r.partial=r.clipTop||r.clipBottom;
             if(hearts.size()==1){r.heart=hearts.get(0);r.liked=like(r.heart);}
             if(replies.size()==1)r.reply=replies.get(0);
             for(AccessibilityNodeInfo n:all){
                 String cls=str(n.getClassName());
                 if(exact(n,"Edit")&&n.isClickable()&&cls.endsWith("Button"))r.ownEdit=true;
-                if(cls.endsWith("Button")&&n.isClickable()&&redLabel(desc(n)))r.redEvidence=true;
+                if(cls.endsWith("Button")&&n.isClickable()&&redLabel(desc(n))&&hearts.size()<=1&&r.liked!=1&&replies.size()<=1)r.redEvidence=true;
                 // Match only the account header, not arbitrary comment body text.
                 if(cls.endsWith("TextView")&&!n.isEditable()&&deletedHeader(value(n))){
                     AccessibilityNodeInfo header=n.getParent();Rect nb=bounds(n);
@@ -375,8 +416,10 @@ public class CommentService extends AccessibilityService {
         }
         if(state.equals("scrollwait")){
             if(gestureInFlight)return;
-            if(!beforeScroll.equals(signature(a))){state="scan";wait=0;return;}
-            if(++wait>=waitLimit(5))stop("صفحه دیگر جابه‌جا نمی‌شود.");return;
+            int progress=scrollProgress(scrollAnchors,anchors(a),dp(4));
+            if(progress==1){state="scan";wait=0;return;}
+            if(progress<0){stop("جهت حرکت صفحه نامطمئن است؛ ردیف‌های قبلی را بررسی کنید.");return;}
+            if(++wait>=waitLimit(5))stop("هم‌پوشانی حرکت صفحه تأیید نشد؛ برای جلوگیری از جا افتادن کامنت، محل قبلی را بررسی کنید.");return;
         }
         if(state.equals("verify")){
             if(!store.pending().optString("state").equals("sending")){stop("وضعیت ارسال نامعتبر است.");return;}
